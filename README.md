@@ -1,5 +1,7 @@
 # mTLS for raw socket traffic: Go, HAProxy, Vault
 
+New here? Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md) first.
+
 **Test setup only.** Vault runs in dev mode: in memory, unsealed, a root token, plain HTTP. Do not use it in production.
 
 ## Run
@@ -35,7 +37,7 @@ CERT_TTL=2m make test
 ```
 
 `CERT_TTL` (default `5m`) accepts one unit: `90s`, `5m`, `1h`. The Vault roles cap it at `max_ttl=1h` ([vault/init.sh](vault/init.sh)).
-Only `5m` is tested. Very short values (under about 1m) are not.
+`make test` has only been run with `5m`. `1m` was tried by hand for 2.5 minutes. Shorter values were not tried.
 
 - Vault Agent re-issues at about half the TTL (`lease_renewal_threshold = 0.5` in each `agent.hcl`).
 - The client reconnects after half of its certificate's remaining life ([go/client/main.go](go/client/main.go)).

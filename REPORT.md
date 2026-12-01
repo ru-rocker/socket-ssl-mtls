@@ -55,7 +55,7 @@ No HAProxy or Vault Agent option failed.
 
 ## Not verified
 
-- Any TTL other than 5m.
+- `make test` with any TTL other than 5m (`1m` was only tried by hand for 2.5 minutes).
 - Running longer than about 7 minutes. The agent's token has a 1h maximum; re-login after that was not observed.
 - Refusal of TLS 1.1 or older, and a TLS 1.2 session.
 - The watcher keeping the old configuration when `haproxy -c` fails.
