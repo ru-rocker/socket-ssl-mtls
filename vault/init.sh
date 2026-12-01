@@ -27,8 +27,8 @@ role() { # name cn server_flag client_flag
     allow_subdomains=false allow_localhost=false allow_ip_sans=false \
     server_flag="$3" client_flag="$4" key_type=ec key_bits=256 ttl=5m max_ttl=1h >/dev/null
 }
-role mtls-server host-b true false
-role mtls-client service-a false true
+role mtls-server server true false
+role mtls-client client false true
 
 # --- AppRole: one role and one policy per host ---
 enabled auth approle || vault auth enable approle
@@ -49,6 +49,6 @@ host() { # host pki_role
   (umask 277; printf %s "$role_id" >"$dir/role_id"; printf %s "$secret_id" >"$dir/secret_id")
   echo "$1: wrote new credentials"
 }
-host host-a mtls-client
-host host-b mtls-server
+host client mtls-client
+host server mtls-server
 echo "vault init done"

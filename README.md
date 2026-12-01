@@ -48,17 +48,17 @@ CERT_TTL=2m make test
 ```
               +----------------------- vault (dev mode) ------------------------+
               | pki (root CA) -> pki_int (intermediate CA)                      |
-              | roles: mtls-server (host-b only), mtls-client (service-a only)  |
-              | AppRole: host-a, host-b; each policy allows one issue path      |
+              | roles: mtls-server (CN server), mtls-client (CN client)         |
+              | AppRole: client, server; each policy allows one issue path      |
               +------^--------------------------------------------------^-------+
                      | AppRole login, issue                             |
- host-a (uid vagent) |                          host-b                  |
+ client (uid vagent) |                          server                  |
  +-------------------+------+      +------------------------------------+------------+
  | Vault Agent              |      | Vault Agent (uid vagent)                        |
  |   -> /etc/mtls/client.pem|      |   -> /etc/mtls/{server,ca-chain}.pem            |
  |                          |      | watcher (uid haproxy): haproxy -c, then USR2    |
- | Go client "service-a"    | mTLS | HAProxy mode tcp :9443 (uid haproxy)            |
- |   one long connection ---+------+-> verify required, CN must be "service-a"       |
+ | Go client                | mTLS | HAProxy mode tcp :9443 (uid haproxy)            |
+ |   one long connection ---+------+-> verify required, CN must be "client"          |
  |                          |      |   | unix socket + PROXY v2 (caller CN)          |
  |                          |      |   v                                             |
  |                          |      | Go echo server (uid sockserver)                 |
@@ -75,20 +75,20 @@ CERT_TTL=2m make test
 |---|---|
 | `docker-compose.yml` | The four containers and their hardening |
 | `vault/init.sh` | PKI, roles, policies, AppRole, secret delivery |
-| `host-b/` | HAProxy config, agent config, watcher, entrypoint, Dockerfile |
-| `host-a/` | Agent config, entrypoint, Dockerfile |
-| `go/server`, `go/client` | Echo server and service-a client (standard library only) |
+| `server/` | HAProxy config, agent config, watcher, entrypoint, Dockerfile |
+| `client/` | Agent config, entrypoint, Dockerfile |
+| `go/server`, `go/client` | Echo server and client (standard library only) |
 | `test.sh` | All test cases |
 
 ## Design notes
 
-**Three users in one non-root container.** host-b starts as the unprivileged user `launcher`. It starts each
+**Three users in one non-root container.** The `server` container starts as the unprivileged user `launcher`. It starts each
 service through `switch-user`, a copy of `setpriv` with file capabilities `cap_setuid,cap_setgid`, executable only
 by the `launcher` group. The services end up with no capabilities and are not in that group.
-The cost: host-b needs `cap_add: [SETUID, SETGID]` and cannot set `no-new-privileges`.
+The cost: it needs `cap_add: [SETUID, SETGID]` and cannot set `no-new-privileges`.
 In production, run the three as separate systemd units with `User=` and none of this is needed.
 
-**Who can read what on host-b.** The private key is readable by `vagent` and group `haproxy` only. The AppRole
+**Who can read what on `server`.** The private key is readable by `vagent` and group `haproxy` only. The AppRole
 credentials are readable by `vagent` only. `/run/app` and `/etc/mtls` are setgid (`2750`), so the socket (`0660`)
 and PEM files get group `haproxy` without the Go server being in that group.
 
@@ -100,7 +100,7 @@ and PEM files get group `haproxy` without the Go server being in that group.
 - TLS checks certificates only at the handshake. An open connection continues after either certificate expires.
   Short TTLs limit new sessions, not existing ones.
 - No revocation (no CRL or OCSP). A stolen certificate works until it expires.
-- The CN allowlist is only as strong as the CA. HAProxy accepts a `CN=service-a` client certificate signed under
+- The CN allowlist is only as strong as the CA. HAProxy accepts a `CN=client` client certificate signed under
   the root, by any issuer or role. Here only the `mtls-client` role and the root token can create one.
 - Restarting the `vault` container wipes the dev server. Run `make down` then `make up`.
 - `secret_id` never expires and is reusable. Production should use short-lived, wrapped, delivered secret IDs.

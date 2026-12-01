@@ -18,17 +18,17 @@ func header(verify byte, cn string) []byte {
 }
 
 func TestReadProxyV2(t *testing.T) {
-	r := bytes.NewReader(append(header(0, "service-a"), "hello"...))
+	r := bytes.NewReader(append(header(0, "client"), "hello"...))
 	src, cn, err := readProxyV2(r)
-	if err != nil || src != "10.0.0.1:12345" || cn != "service-a" {
+	if err != nil || src != "10.0.0.1:12345" || cn != "client" {
 		t.Fatalf("src=%q cn=%q err=%v", src, cn, err)
 	}
 	if r.Len() != len("hello") {
 		t.Fatalf("consumed payload: %d bytes left", r.Len())
 	}
-	full := header(0, "service-a")
+	full := header(0, "client")
 	for name, b := range map[string][]byte{
-		"unverified": header(1, "service-a"),
+		"unverified": header(1, "client"),
 		"empty cn":   header(0, ""),
 		"truncated":  full[:len(full)-2],
 		"plain text": []byte("hello there, not a header\n"),

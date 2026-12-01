@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl \
  && useradd -r -u 10001 -U -M -s /usr/sbin/nologin vagent
 COPY --from=vault /bin/vault /usr/local/bin/vault
 COPY --from=build /out/client /usr/local/bin/
-COPY --chmod=0755 host-a/entrypoint.sh /usr/local/bin/
-COPY --chmod=0644 host-a/agent.hcl /etc/vault-agent/agent.hcl
+COPY --chmod=0755 client/entrypoint.sh /usr/local/bin/
+COPY --chmod=0644 client/agent.hcl /etc/vault-agent/agent.hcl
 USER vagent
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

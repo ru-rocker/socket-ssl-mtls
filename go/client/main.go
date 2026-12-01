@@ -1,4 +1,4 @@
-// service-a: keeps one mTLS connection to host-b and sends a line every few seconds.
+// client: keeps one mTLS connection to server and sends a line every few seconds.
 // It reconnects, with a freshly loaded certificate, at half of the certificate's remaining life.
 package main
 
@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	addr     = flag.String("addr", "host-b:9443", "server address")
+	addr     = flag.String("addr", "server:9443", "server address")
 	certFile = flag.String("cert", "/etc/mtls/client.pem", "combined key+cert+chain PEM; empty sends no certificate")
 	caFile   = flag.String("ca", "/etc/mtls/ca-chain.pem", "CA chain used to verify the server")
 	interval = flag.Duration("interval", 5*time.Second, "time between messages")

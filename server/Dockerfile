@@ -18,9 +18,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin ope
  && setcap cap_setuid,cap_setgid+ep /usr/local/bin/switch-user
 COPY --from=vault /bin/vault /usr/local/bin/vault
 COPY --from=build /out/echo-server /usr/local/bin/
-COPY --chmod=0755 host-b/entrypoint.sh host-b/watcher.sh /usr/local/bin/
-COPY --chmod=0644 host-b/haproxy.cfg /etc/haproxy/haproxy.cfg
-COPY --chmod=0644 host-b/agent.hcl /etc/vault-agent/agent.hcl
+COPY --chmod=0755 server/entrypoint.sh server/watcher.sh /usr/local/bin/
+COPY --chmod=0644 server/haproxy.cfg /etc/haproxy/haproxy.cfg
+COPY --chmod=0644 server/agent.hcl /etc/vault-agent/agent.hcl
 USER launcher
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD []

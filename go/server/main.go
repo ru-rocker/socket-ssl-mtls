@@ -94,7 +94,7 @@ func handle(c *net.UnixConn, allowed uint32) {
 	for s.Scan() {
 		log.Printf("src=%s caller_cn=%q line=%q", src, cn, s.Text())
 		c.SetWriteDeadline(time.Now().Add(30 * time.Second))
-		if _, err := fmt.Fprintf(c, "echo from host-b [cn=%s]: %s\n", cn, s.Text()); err != nil {
+		if _, err := fmt.Fprintf(c, "echo from server [cn=%s]: %s\n", cn, s.Text()); err != nil {
 			break
 		}
 	}

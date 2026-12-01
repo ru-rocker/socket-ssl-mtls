@@ -8,7 +8,7 @@ test:
 	./test.sh
 
 logs:
-	docker compose logs -f host-a host-b
+	docker compose logs -f client server
 
 down:
 	docker compose down -v

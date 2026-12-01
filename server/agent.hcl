@@ -18,10 +18,10 @@ template_config {
 
 # Both templates make the identical secret call, so the agent issues one certificate for both.
 template {
-  destination = "/etc/mtls/client.pem"
-  perms       = "0400"
+  destination = "/etc/mtls/server.pem"
+  perms       = "0640"
   contents    = <<EOT
-{{ with secret "pki_int/issue/mtls-client" "common_name=service-a" (printf "ttl=%s" (env "CERT_TTL")) -}}
+{{ with secret "pki_int/issue/mtls-server" "common_name=server" (printf "ttl=%s" (env "CERT_TTL")) -}}
 {{ .Data.private_key }}
 {{ .Data.certificate }}
 {{ range .Data.ca_chain }}{{ . }}
@@ -31,9 +31,9 @@ EOT
 
 template {
   destination = "/etc/mtls/ca-chain.pem"
-  perms       = "0400"
+  perms       = "0640"
   contents    = <<EOT
-{{ with secret "pki_int/issue/mtls-client" "common_name=service-a" (printf "ttl=%s" (env "CERT_TTL")) -}}
+{{ with secret "pki_int/issue/mtls-server" "common_name=server" (printf "ttl=%s" (env "CERT_TTL")) -}}
 {{ range .Data.ca_chain }}{{ . }}
 {{ end }}{{ end }}
 EOT
