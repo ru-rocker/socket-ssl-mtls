@@ -1,7 +1,8 @@
 # Test report, 2026-12-01
 
-**Result: 13 of 13 cases PASS** in a clean run started 14:44 UTC with `CERT_TTL=5m`
-(`COMPOSE_PROJECT_NAME=mtls-verify make test`). Full output: `test-output.log` (git-ignored, overwritten by each run).
+**Result: 13 of 13 cases PASS** in a clean run started 16:03 UTC with `CERT_TTL=5m`
+(`COMPOSE_PROJECT_NAME=mtls-verify make test`), after the hosts and identities were renamed to `client`, `server`
+and `client-x`. Full output: `test-output.log` (git-ignored, overwritten by each run).
 The design works for raw TCP traffic in this simulation.
 
 ## Results
@@ -13,8 +14,8 @@ The design works for raw TCP traffic in this simulation.
 | 3 | Valid certificate, CN `client-x` | PASS | HAProxy: `state=PR cn="client-x" verify=0`; the Go server never saw it |
 | 4 | Different CA, CN `client` | PASS | client: `tls: unknown certificate authority` |
 | 5 | Expired certificate | PASS | accepted before expiry; after it, `tls: expired certificate` |
-| 6 | Rotation | PASS | served serial `359EA72C…` → `6743A8F4…` (14:46:54) → `7D9696C3…` (14:49:38); no restarts |
-| 7 | Long connection across reloads | PASS | one connection, 166 messages, 2 reloads, 86 replies after the first |
+| 6 | Rotation | PASS | served serial `48236B20…` → `43443F7D…` (16:06:27) → `21C8D1A4…` (16:09:11); no restarts |
+| 7 | Long connection across reloads | PASS | one connection, 166 messages, 2 reloads, 88 replies after the first |
 | 8 | Unix socket protection | PASS | `nobody`: `Permission denied`; uid 10099: `rejected … (SO_PEERCRED)`; uid 99 passes that check |
 | 9 | PROXY v2 caller CN | PASS | server: `accepted peer uid=99 … caller_cn="client"` |
 | S1 | Init script idempotent | PASS | re-run kept both CAs and both hosts' credentials |
@@ -29,6 +30,7 @@ Checked by hand after that run, not part of `test.sh`:
 
 - The old HAProxy worker exited once the connection it held was closed.
 - Killing the echo server restarted `server` (`restarts=1`) and a new connection worked. All connections drop when this happens.
+- Using the server certificate as a client certificate was refused: `tls: unsupported certificate`.
 
 ## Versions
 
@@ -64,8 +66,8 @@ No HAProxy or Vault Agent option failed.
 
 ## Risks for a real deployment
 
-- An open connection outlives its certificate. In case 7 the probe's client certificate expired at 14:49:13 and the
-  connection was still echoing at 14:49:45. Short TTLs only limit new sessions.
+- An open connection outlives its certificate. In case 7 the probe's client certificate expired at 16:08:45 and the
+  connection was still echoing at 16:09:17. Short TTLs only limit new sessions.
 - No revocation, no `hard-stop-after`, non-expiring `secret_id`, plain HTTP to a dev-mode Vault that prints its
   root token in its log.
 - Group `haproxy` can both open the socket and read the server key. Use two groups if anything else needs the socket.

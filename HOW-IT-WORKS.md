@@ -100,13 +100,13 @@ This is the confusing part, because several timers run independently.
 A real run (times UTC, from the final test):
 
 ```
-14:44:14  client connects with certificate A (expires 14:49:13). A test probe connects too and never reconnects.
-14:46:44  client reconnects. The agent on that host has not renewed yet, so this is certificate A again.
-14:46:53  server reloads HAProxy with its new server certificate.
-14:47:59  client reconnects and now picks up certificate B (expires 14:51:48).
-14:49:13  certificate A expires. The probe's open connection does not care.
-14:49:33  server reloads again.
-14:49:45  the probe is still being echoed on its first connection.
+16:03:46  client connects with certificate A (expires 16:08:45). A test probe connects too and never reconnects.
+16:06:16  client reconnects. The agent on that host has not renewed yet, so this is certificate A again.
+16:06:21  server reloads HAProxy with its new server certificate.
+16:07:31  client reconnects and now picks up certificate B (expires 16:11:25).
+16:08:45  certificate A expires. The probe's open connection does not care.
+16:09:03  server reloads again.
+16:09:17  the probe is still being echoed on its first connection.
 ```
 
 Two lessons:
