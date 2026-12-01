@@ -1,0 +1,16 @@
+# secrets: the dev root token, and any key or credential copied out for debugging
+.env
+*.pem
+*.key
+role_id
+secret_id
+
+# test run
+*.log
+.test.lock
+
+# local Go builds
+go/server/server
+go/client/client
+
+.DS_Store

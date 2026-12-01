@@ -1,0 +1,90 @@
+# TEST SETUP. Vault runs in dev mode (in memory, root token, plain HTTP): never use this in production.
+name: mtls-socket-test
+
+x-hardened: &hardened
+  cap_drop: [ALL]
+  read_only: true
+  init: true
+
+services:
+  vault:
+    <<: *hardened
+    image: hashicorp/vault:2.2.2
+    user: "100:1000"
+    security_opt: [no-new-privileges:true]
+    entrypoint: ["vault"]
+    command: ["server", "-dev", "-dev-no-store-token", "-dev-listen-address=0.0.0.0:8200"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: &token ${VAULT_DEV_ROOT_TOKEN:?run ./test.sh, which writes it to .env}
+      HOME: /tmp
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "vault", "status", "-address=http://127.0.0.1:8200"]
+      interval: 2s
+      retries: 30
+
+  vault-init:
+    <<: *hardened
+    image: hashicorp/vault:2.2.2
+    user: "10001:10001" # same uid as the agents, so they can read their 0400 files
+    security_opt: [no-new-privileges:true]
+    # Stays up so the tmpfs-backed secret volumes remain mounted.
+    entrypoint: ["sh", "-c", "sh /init.sh && touch /tmp/done && exec sleep 2147483647"]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: *token
+      HOME: /tmp
+    volumes:
+      - ./vault/init.sh:/init.sh:ro
+      - secrets-a:/secrets/host-a
+      - secrets-b:/secrets/host-b
+    tmpfs: [/tmp]
+    depends_on:
+      vault: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/done"]
+      interval: 2s
+      retries: 30
+
+  host-b:
+    <<: *hardened
+    build: {context: ., dockerfile: host-b/Dockerfile}
+    hostname: host-b
+    restart: on-failure
+    # Needed only by the switch-user helper to start three services under three non-root users.
+    # no-new-privileges cannot be set here: it would disable that helper's file capabilities.
+    cap_add: [SETUID, SETGID]
+    environment:
+      CERT_TTL: ${CERT_TTL:-5m}
+    volumes:
+      - secrets-b:/secrets:ro
+    tmpfs:
+      # setgid directories: files and the socket inherit group haproxy (99).
+      - /etc/mtls:uid=10001,gid=99,mode=2750
+      - /run/app:uid=10002,gid=99,mode=2750
+      - /tmp
+    depends_on:
+      vault-init: {condition: service_healthy}
+
+  host-a:
+    <<: *hardened
+    build: {context: ., dockerfile: host-a/Dockerfile}
+    hostname: host-a
+    restart: on-failure
+    security_opt: [no-new-privileges:true]
+    environment:
+      CERT_TTL: ${CERT_TTL:-5m}
+    volumes:
+      - secrets-a:/secrets:ro
+    tmpfs:
+      - /etc/mtls:uid=10001,gid=10001,mode=0700
+      - /tmp:mode=1777
+    depends_on:
+      vault-init: {condition: service_healthy}
+      host-b: {condition: service_started}
+
+volumes:
+  secrets-a:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "uid=10001,gid=10001,mode=0700"}
+  secrets-b:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "uid=10001,gid=10001,mode=0700"}
